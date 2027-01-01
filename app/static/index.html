@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>مخطط الدراسة الذكي</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📏</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <!-- ============ AUTH ============ -->
+  <main id="auth" class="auth" hidden>
+    <section class="auth-pitch">
+      <h1>اعرف ماذا تذاكر اليوم، ولماذا.</h1>
+      <p>أدخل موادك واختباراتك وواجباتك ووقتك المتاح. المخطط يحسب أولوية كل مهمة ويبني لك خطة اليوم بالذكاء الاصطناعي.</p>
+      <div class="ruler ruler-sample" aria-hidden="true">
+        <div class="ruler-track">
+          <div class="block" style="--c:#3A6FD8; flex-basis:50%"><b>مراجعة قواعد البيانات</b><span>ساعة</span></div>
+          <div class="block" style="--c:#2F7D74; flex-basis:25%"><b>واجب البرمجة المرئية</b><span>30 د</span></div>
+          <div class="block" style="--c:#C9771A; flex-basis:25%"><b>كويز برمجيات جاهزة</b><span>30 د</span></div>
+        </div>
+        <div class="ruler-ticks" style="--hours:2"></div>
+      </div>
+    </section>
+
+    <section class="auth-form">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-auth-tab="login">تسجيل الدخول</button>
+        <button role="tab" aria-selected="false" data-auth-tab="register">حساب جديد</button>
+      </div>
+
+      <form id="login-form" class="stack">
+        <label>البريد الجامعي<input name="email" type="email" required autocomplete="email" dir="ltr"></label>
+        <label>كلمة المرور<input name="password" type="password" required autocomplete="current-password" dir="ltr"></label>
+        <button class="btn primary" type="submit">دخول</button>
+        <p class="hint">للتجربة: demo@student.kau.edu.sa / Demo1234</p>
+      </form>
+
+      <form id="register-form" class="stack" hidden>
+        <label>الاسم الكامل<input name="full_name" required minlength="2"></label>
+        <label>الرقم الجامعي<input name="student_id" required maxlength="20" dir="ltr"></label>
+        <label>التخصص<input name="major" placeholder="مثال: علوم الحاسب"></label>
+        <label>البريد الجامعي<input name="email" type="email" required dir="ltr"></label>
+        <label>كلمة المرور<input name="password" type="password" required minlength="8" dir="ltr">
+          <small>8 أحرف على الأقل</small></label>
+        <button class="btn primary" type="submit">إنشاء الحساب</button>
+      </form>
+      <p class="form-error" id="auth-error" role="alert"></p>
+    </section>
+  </main>
+
+  <!-- ============ APP ============ -->
+  <div id="app" class="shell" hidden>
+    <nav class="nav" aria-label="القائمة">
+      <div class="brand">مخطط الدراسة<span>الذكي</span></div>
+      <a href="#/today" data-route="today"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 12v5h6v-5M9 12v5h7v-5M16 12v5h5v-5"/></svg>اليوم</a>
+      <a href="#/tasks" data-route="tasks"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>المهام</a>
+      <a href="#/courses" data-route="courses"><svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg>المواد</a>
+      <a href="#/time" data-route="time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>وقتي</a>
+      <div class="nav-foot">
+        <div id="me-name"></div>
+        <button class="link" id="logout">تسجيل الخروج</button>
+      </div>
+    </nav>
+
+    <main class="content" id="view" tabindex="-1"></main>
+  </div>
+
+  <!-- ============ DIALOGS ============ -->
+  <dialog id="task-dialog">
+    <form method="dialog" id="task-form" class="stack">
+      <h2 id="task-dialog-title">مهمة جديدة</h2>
+      <label>العنوان<input name="title" required maxlength="200" placeholder="مثال: الاختبار الفصلي"></label>
+      <div class="row">
+        <label>المادة<select name="course_id" required></select></label>
+        <label>النوع<select name="task_type">
+          <option value="exam">اختبار</option><option value="quiz">كويز</option>
+          <option value="assignment" selected>واجب</option><option value="project">مشروع</option>
+          <option value="reading">مراجعة / قراءة</option></select></label>
+      </div>
+      <div class="row">
+        <label>الموعد النهائي<input name="due_date" type="datetime-local" required></label>
+        <label>الوزن من الدرجة %<input name="weight" type="number" min="0" max="100" step="0.5" placeholder="اختياري"></label>
+      </div>
+      <div class="row">
+        <label>الوقت الذي تحتاجه (ساعات)<input name="estimated_hours" type="number" min="0.25" max="100" step="0.25" value="2" required></label>
+        <label>الإنجاز حتى الآن <output name="progress_out">0%</output>
+          <input name="progress" type="range" min="0" max="100" step="5" value="0"></label>
+      </div>
+      <label>ملاحظات<textarea name="notes" rows="2"></textarea></label>
+      <div class="dialog-actions">
+        <button class="btn danger ghost" type="button" id="task-delete" hidden>حذف المهمة</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>
+        <button class="btn primary" value="save">حفظ المهمة</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="course-dialog">
+    <form method="dialog" id="course-form" class="stack">
+      <h2 id="course-dialog-title">مادة جديدة</h2>
+      <label>اسم المادة<input name="name" required maxlength="120" placeholder="مثال: قواعد البيانات"></label>
+      <div class="row">
+        <label>رمز المادة<input name="code" maxlength="30" dir="ltr" placeholder="CPIT-240"></label>
+        <label>الساعات المعتمدة<input name="credit_hours" type="number" min="0" max="12" value="3"></label>
+      </div>
+      <fieldset class="difficulty">
+        <legend>صعوبتها عليك</legend>
+        <label><input type="radio" name="difficulty" value="1">سهلة جداً</label>
+        <label><input type="radio" name="difficulty" value="2">سهلة</label>
+        <label><input type="radio" name="difficulty" value="3" checked>متوسطة</label>
+        <label><input type="radio" name="difficulty" value="4">صعبة</label>
+        <label><input type="radio" name="difficulty" value="5">صعبة جداً</label>
+      </fieldset>
+      <fieldset class="swatches"><legend>اللون</legend></fieldset>
+      <div class="dialog-actions">
+        <button class="btn danger ghost" type="button" id="course-delete" hidden>حذف المادة</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>
+        <button class="btn primary" value="save">حفظ المادة</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="grade-dialog">
+    <form method="dialog" id="grade-form" class="stack">
+      <h2>إضافة درجة</h2>
+      <p class="muted" id="grade-course-name"></p>
+      <label>التقييم<input name="title" required placeholder="مثال: كويز 1"></label>
+      <div class="row">
+        <label>درجتك<input name="score" type="number" min="0" step="0.25" required dir="ltr"></label>
+        <label>من<input name="max_score" type="number" min="1" step="0.25" value="10" required dir="ltr"></label>
+      </div>
+      <label>التاريخ<input name="taken_on" type="date"></label>
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>
+        <button class="btn primary" value="save">حفظ الدرجة</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
